@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>门店详情 · 扬际酒店</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#0f1923;color:#e0e6ed;padding:16px;font-size:15px;min-width:1200px}
+.header{background:linear-gradient(135deg,#1a2a3a,#2c3e50);border-radius:12px;padding:18px 28px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;border:1px solid #2c3e50}
+.header h1{font-size:22px;color:#fff;display:flex;align-items:center;gap:12px}
+.back-link{color:#4fc3f7;text-decoration:none;font-size:14px;padding:4px 12px;border:1px solid #4fc3f7;border-radius:6px;white-space:nowrap;transition:all .2s}
+.back-link:hover{background:#4fc3f7;color:#0f1923}
+.header .meta{font-size:13px;color:#8899aa;text-align:right}
+.header .meta .time{color:#4fc3f7;font-size:15px;font-weight:600}
+.store-tag{font-size:11px;padding:2px 8px;border-radius:3px;font-weight:500;margin-left:8px}
+.tag-公寓{background:#1a3a5c;color:#4fc3f7}.tag-民宿{background:#3a2a1a;color:#ffa726}
+
+.kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:16px}
+.kpi{background:#1a2a3a;border-radius:10px;padding:16px 20px;border:1px solid #2c3e50;text-align:center}
+.kpi .val{font-size:28px;font-weight:700;color:#4fc3f7}
+.kpi .val.green{color:#66bb6a}.kpi .val.yellow{color:#ffa726}.kpi .val.red{color:#ef5350}
+.kpi .lbl{font-size:13px;color:#8899aa;margin-top:4px}
+.kpi .sub{font-size:11px;color:#546e7a;margin-top:2px}
+
+.section{background:#1a2a3a;border-radius:10px;padding:20px;margin-bottom:16px;border:1px solid #2c3e50}
+.section h2{font-size:17px;color:#4fc3f7;margin-bottom:12px;padding-left:10px;border-left:3px solid #4fc3f7}
+
+.chart-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.chart-box{height:280px}
+.chart-box-wide{height:260px;width:100%}
+
+table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+th{background:#0f1923;padding:8px 4px;text-align:center;color:#8899aa;border-bottom:1px solid #2c3e50;position:sticky;top:0;font-weight:500;white-space:nowrap}
+td{padding:7px 4px;text-align:center;border-bottom:1px solid #1a2a3a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+tr:hover{background:#1e3044}
+.good{color:#66bb6a;font-weight:600}.mid{color:#ffa726;font-weight:600}.bad{color:#ef5350;font-weight:600}
+.warn{color:#ff7043;font-weight:600}.none{color:#607d8b}
+
+.date-tabs{display:flex;gap:4px;margin-bottom:12px}
+.date-tab{padding:6px 14px;border-radius:6px;cursor:pointer;font-size:13px;color:#8899aa;background:#0f1923;border:1px solid #2c3e50;transition:all .2s}
+.date-tab:hover{background:#1e3044;color:#e0e6ed}
+.date-tab.active{background:#4fc3f7;color:#0f1923;font-weight:600;border-color:#4fc3f7}
+
+.toggle-btn{padding:8px 22px;font-size:13px;font-weight:700;border:none;cursor:pointer;background:#0a1018;color:#546e7a;transition:all .25s;letter-spacing:1px}
+.toggle-btn.active{background:linear-gradient(135deg,#1565c0,#1e88e5);color:#fff;box-shadow:0 0 16px rgba(30,136,229,0.35)}
+.toggle-btn:hover{background:#152a40;color:#80cbc4}
+
+.order-scroll{max-height:480px;overflow-y:auto;border-radius:8px;border:1px solid #1e2d3d}
+.order-table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+.order-table thead th{position:sticky;top:0;background:#0d1520;color:#4fc3f7;padding:10px 12px;text-align:center;border-bottom:1px solid #1e2d3d;font-weight:600;white-space:nowrap}
+.order-table tbody tr{border-bottom:1px solid #0d1523}
+.order-table tbody tr:hover{background:#0d1a28}
+.order-table td{padding:8px 12px;color:#b0bec5;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.order-table .td-store{color:#4fc3f7;font-weight:600}
+.order-table .td-channel{color:#81d4fa}
+.order-table .td-type{color:#ce93d8;text-align:left}
+.order-table .td-fee{color:#ffd54f;font-weight:600;text-align:right}
+.order-table .td-status{font-size:11px;padding:2px 8px;border-radius:4px;font-weight:500;display:inline-block}
+.order-table .td-status.reserved{background:#1a2a3a;color:#81d4fa}
+.order-table .td-status.checkin{background:#1a3a2a;color:#81c784}
+.order-filter-bar{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.order-filter-bar select{background:#0a1018;color:#4fc3f7;border:1px solid #1e2d3d;border-radius:4px;padding:4px 8px;font-size:12px}
+.order-filter-bar label{font-size:12px;color:#78909c}
+
+.alert-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
+.alert-item{background:#0f1923;border-radius:8px;padding:12px;border-left:3px solid #546e7a}
+.alert-item.surge{border-left-color:#ef5350}.alert-item.trend{border-left-color:#7c4dff}
+.alert-item.lowprice{border-left-color:#ffa726}.alert-item.stall{border-left-color:#546e7a}
+.alert-rule{font-size:11px;padding:1px 6px;border-radius:3px;font-weight:500;margin-right:4px}
+.alert-rule.surge{background:#3a1a1a;color:#ef5350}.alert-rule.trend{background:#2a1a3a;color:#7c4dff}
+.alert-rule.lowprice{background:#3a2a1a;color:#ffa726}.alert-rule.stall{background:#1a2a3a;color:#90a4ae}
+.alert-room{font-size:14px;font-weight:600;color:#4fc3f7}
+.alert-detail{font-size:13px;color:#b0bec5;margin-top:4px}
+
+.advice-card{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:10px}
+.adv-item{background:#0f1923;border-radius:8px;padding:0;border-left:3px solid #546e7a;overflow:hidden}
+.adv-item.good{border-left-color:#66bb6a}.adv-item.mid{border-left-color:#ffa726}
+.adv-item.bad{border-left-color:#ef5350}.adv-item.warn{border-left-color:#ff7043}
+.adv-top{padding:8px 12px;font-size:14px;font-weight:700;line-height:1.5}
+.adv-top.good{background:rgba(102,187,106,0.12);color:#66bb6a}
+.adv-top.mid{background:rgba(255,167,38,0.12);color:#ffa726}
+.adv-top.bad{background:rgba(239,83,80,0.12);color:#ef5350}
+.adv-top.warn{background:rgba(255,112,67,0.12);color:#ff7043}
+.adv-top.none{background:rgba(96,125,139,0.12);color:#607d8b}
+.adv-top .adv-action-text{font-size:12px;font-weight:400;color:#b0bec5;margin-top:2px;line-height:1.4}
+.adv-header{padding:8px 12px;font-size:14px;font-weight:700;color:#4fc3f7;border-bottom:1px solid #1e2d3d}
+.adv-body{padding:8px 12px;font-size:13px;color:#b0bec5;line-height:1.6}
+
+.lw-tag{display:inline-block;background:#3a2a5c;color:#b388ff;padding:1px 6px;border-radius:3px;font-size:10px;margin-left:4px}
+
+.trend-filter-bar{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.trend-filter-bar label{font-size:12px;color:#78909c;white-space:nowrap}
+.trend-shortcuts{display:flex;gap:0;border-radius:6px;overflow:hidden;border:1px solid #1e2d3d}
+.trend-sc{background:#0a1018;color:#78909c;border:none;padding:4px 14px;font-size:12px;cursor:pointer;transition:all .2s}
+.trend-sc:hover{background:#1e3044;color:#e0e6ed}
+.trend-sc.active{background:#1565c0;color:#fff}
+.trend-legend{display:flex;gap:12px;margin-top:6px;font-size:11px}
+.trend-legend .leg-item{display:flex;align-items:center;gap:4px;color:#8899aa}
+.trend-legend .leg-dot{width:10px;height:10px;border-radius:2px}
+
+.footer{text-align:center;color:#546e7a;font-size:11px;padding:12px;margin-top:8px}
+
+.bc-filter-bar{display:flex;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.bc-filter-bar select{background:#0a1018;color:#4fc3f7;border:1px solid #1e2d3d;border-radius:4px;padding:4px 8px;font-size:12px}
+.bc-filter-bar label{font-size:12px;color:#78909c;white-space:nowrap}
+.bc-metric-toggle{display:flex;gap:0;border-radius:6px;overflow:hidden;border:1px solid #1e2d3d}
+.bc-btn{background:#0a1018;color:#78909c;border:none;padding:4px 14px;font-size:12px;cursor:pointer;transition:all .2s}
+.bc-btn:hover{background:#1e3044;color:#e0e6ed}
+.bc-btn.active{background:#1565c0;color:#fff}
+.bc-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-top:10px}
+.bc-stat{background:#0f1923;border-radius:6px;padding:8px 12px;border-left:3px solid #546e7a}
+.bc-stat .bc-stat-val{font-size:18px;font-weight:700;color:#4fc3f7}
+.bc-stat .bc-stat-lbl{font-size:11px;color:#78909c;margin-top:2px}
+
+.empty-state{text-align:center;color:#546e7a;padding:40px;font-size:14px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div style="display:flex;align-items:center;gap:12px">
+    <a href="/" class="back-link">← 返回</a>
+    <h1 id="storeTitle">加载中...</h1>
+  </div>
+  <div class="meta">
+    <div class="time" id="collectTime"></div>
+    <div>数据来源：云掌柜PMS via bi.yjhotel.xyz</div>
+  </div>
+</div>
+
+<!-- KPI -->
+<div class="kpi-row" id="kpiRow"></div>
+
+<!-- 日期切换 -->
+<div class="date-tabs" id="dateTabs"></div>
+
+<!-- 入住率 & 营收趋势 -->
+<div class="section">
+  <h2>入住率 & 营收趋势</h2>
+  <div class="trend-filter-bar">
+    <label>日期范围:</label>
+    <input type="date" id="trendStart" style="background:#0a1018;color:#4fc3f7;border:1px solid #1e2d3d;border-radius:4px;padding:4px 8px;font-size:12px">
+    <span style="color:#546e7a">~</span>
+    <input type="date" id="trendEnd" style="background:#0a1018;color:#4fc3f7;border:1px solid #1e2d3d;border-radius:4px;padding:4px 8px;font-size:12px">
+    <div class="trend-shortcuts">
+      <button class="trend-sc active" onclick="setTrendRange(7,this)">7天</button>
+      <button class="trend-sc" onclick="setTrendRange(14,this)">14天</button>
+      <button class="trend-sc" onclick="setTrendRange(30,this)">30天</button>
+    </div>
+    <button onclick="loadTrendData()" style="background:#1565c0;color:#fff;border:none;border-radius:4px;padding:4px 14px;font-size:12px;cursor:pointer">查询</button>
+    <span id="trendSource" style="font-size:11px;color:#546e7a;margin-left:8px"></span>
+  </div>
+  <div id="trendChart" class="chart-box-wide" style="height:300px"></div>
+</div>
+
+<!-- 房源详情 -->
+<div class="section">
+  <h2 id="roomTitle">房源详情</h2>
+  <div style="overflow-x:auto"><table id="roomTable"></table></div>
+</div>
+
+<!-- 预售周期分析 -->
+<div class="section">
+  <h2>预售周期分析</h2>
+  <div class="bc-filter-bar">
+    <label>入住日期:</label>
+    <select id="bcDateFilter" onchange="renderBookingCycle()"></select>
+    <label>渠道:</label>
+    <select id="bcChannelFilter" onchange="renderBookingCycle()">
+      <option value="">全部渠道</option>
+    </select>
+    <div class="bc-metric-toggle">
+      <button class="bc-btn active" onclick="switchBcMetric('count',this)">订单数</button>
+      <button class="bc-btn" onclick="switchBcMetric('revenue',this)">营收</button>
+    </div>
+  </div>
+  <div id="bcChart" class="chart-box-wide"></div>
+  <div class="bc-summary" id="bcSummary"></div>
+</div>
+
+<!-- 来单与入住动态 -->
+<div class="section">
+  <h2>来单与入住动态</h2>
+  <div class="order-filter-bar">
+    <label>入住日期:</label>
+    <select id="orderDateFilter" onchange="renderOrders()">
+      <option value="today">今日</option>
+      <option value="7d">近7天</option>
+      <option value="all">全部</option>
+    </select>
+    <label>渠道:</label>
+    <select id="orderChannelFilter" onchange="renderOrders()">
+      <option value="">全部渠道</option>
+    </select>
+    <label>状态:</label>
+    <select id="orderStatusFilter" onchange="renderOrders()">
+      <option value="">全部</option>
+      <option value="checkin">已入住</option>
+      <option value="reserved">已预订</option>
+    </select>
+  </div>
+  <div class="order-scroll" id="orderContainer"></div>
+</div>
+
+<!-- 预警 -->
+<div class="section">
+  <h2>经营预警</h2>
+  <div id="alertContainer" class="alert-grid"></div>
+</div>
+
+<!-- 营收建议 -->
+<div class="section">
+  <h2>营收建议</h2>
+  <div id="adviceContainer" class="advice-card"></div>
+</div>
+
+<div class="footer">扬际酒店运营中心 · 门店详情 | 数据来源：云掌柜PMS</div>
+
+<script>
+let SD = null; // store data
+let selectedDayIdx = 0;
+let bcMetric = 'count';
+const charts = {};
+
+function getStoreName() {
+  return decodeURIComponent(new URLSearchParams(location.search).get('name') || '');
+}
+
+async function loadData() {
+  const name = getStoreName();
+  if (!name) { document.getElementById('storeTitle').textContent = '缺少门店参数'; return; }
+  try {
+    // Find the bi_name for API query
+    const storesR = await fetch('/api/stores');
+    const storesD = await storesR.json();
+    const matched = (storesD.stores||[]).find(s => s.displayName === name);
+    storeBiName = matched ? matched.name : name;
+
+    const r = await fetch('/api/store?name=' + encodeURIComponent(storeBiName));
+    SD = await r.json();
+    if (!SD.store) { document.getElementById('storeTitle').textContent = name + ' - 未找到数据'; return; }
+    renderAll();
+  } catch(e) {
+    document.getElementById('storeTitle').textContent = '加载失败';
+    console.error(e);
+  }
+}
+
+function occClass(v) { return v > 70 ? 'good' : v > 50 ? 'mid' : 'bad'; }
+function fmtRev(n) { return n == null ? '—' : '¥' + n.toLocaleString('zh-CN',{maximumFractionDigits:0}); }
+
+function renderAll() {
+  const s = SD.store;
+  const dn = SD.displayName;
+
+  // Title
+  document.getElementById('storeTitle').innerHTML = dn + '<span class="store-tag tag-' + s.type + '">' + s.type + '</span>';
+  document.title = dn + ' · 扬际酒店';
+  document.getElementById('collectTime').textContent = '数据采集: ' + SD.collectTime;
+
+  // KPI
+  renderKPI();
+
+  // Date tabs
+  renderDateTabs();
+
+  // Trend chart - init default 7-day range
+  setTrendRange(7, document.querySelector('.trend-sc'));
+
+  // Room details
+  renderRooms();
+
+  // Booking cycle filters
+  populateBookingFilters();
+
+  // Orders filters
+  populateOrderFilters();
+
+  // Render by current tab
+  renderDetails();
+
+  // Alerts
+  renderAlerts();
+
+  // Advice
+  renderAdvice();
+}
+
+function renderKPI() {
+  const s = SD.store;
+  const d = selectedDayIdx;
+  const occ = s['day' + d + '_occ'];
+  const rev = s['day' + d + '_revenue'];
+  const sold = s['day' + d + '_sold'];
+  const total = s['day' + d + '_total'];
+  const avg = s['day' + d + '_sold_avg'];
+  const avail = s['day' + d + '_available'];
+  const availAvg = s['day' + d + '_avail_avg'];
+  const cls = occClass(occ);
+
+  const kpis = [
+    { val: total, lbl: '总房量', cls: '' },
+    { val: sold, lbl: '已售', cls: cls === 'bad' ? 'red' : cls === 'mid' ? 'yellow' : 'green' },
+    { val: occ + '%', lbl: '入住率', cls: cls },
+    { val: fmtRev(rev), lbl: '营收', cls: '' },
+    { val: '¥' + (avg||0), lbl: '已售均价', cls: '' }
+  ];
+  document.getElementById('kpiRow').innerHTML = kpis.map(k =>
+    `<div class="kpi"><div class="val ${k.cls}">${k.val}</div><div class="lbl">${k.lbl}</div></div>`
+  ).join('');
+}
+
+function renderDateTabs() {
+  const labels = SD.focusLabels || ['今天','明天','后天','大后天'];
+  const dates = SD.focusDates || [];
+  let html = '';
+  labels.forEach((l, i) => {
+    const sub = dates[i] ? dates[i].substring(5) : '';
+    html += `<div class="date-tab${i===selectedDayIdx?' active':''}" onclick="selectDay(${i})">${l}<br><span style="font-size:11px;color:#546e7a">${sub}</span></div>`;
+  });
+  document.getElementById('dateTabs').innerHTML = html;
+}
+
+function selectDay(idx) {
+  selectedDayIdx = idx;
+  renderDateTabs();
+  renderKPI();
+  renderDetails();
+  renderRooms();
+}
+
+let trendData = null;
+let storeBiName = '';
+
+function setTrendRange(days, btn) {
+  if (!SD) return;
+  const today = new Date(SD.today);
+  const end = new Date(today);
+  end.setDate(end.getDate() + 3); // include future 3 days
+  const start = new Date(end);
+  start.setDate(start.getDate() - days + 1);
+  document.getElementById('trendStart').value = fmtDate(start);
+  document.getElementById('trendEnd').value = fmtDate(end);
+  document.querySelectorAll('.trend-sc').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  loadTrendData();
+}
+
+function fmtDate(d) { return d.toISOString().substring(0,10); }
+
+async function loadTrendData() {
+  const start = document.getElementById('trendStart').value;
+  const end = document.getElementById('trendEnd').value;
+  if (!start || !end || !storeBiName) return;
+  try {
+    const r = await fetch('/api/store-trend?name=' + encodeURIComponent(storeBiName) + '&start=' + start + '&end=' + end);
+    trendData = await r.json();
+    renderTrend();
+  } catch(e) { console.error('trend fetch error:', e); }
+}
+
+function renderTrend() {
+  if (!trendData || !trendData.trend) return;
+  const items = trendData.trend;
+  const labels = items.map(d => {
+    const dt = d.date;
+    const weekday = ['日','一','二','三','四','五','六'][new Date(dt).getDay()];
+    return (dt === trendData.today ? '今天\n' : '') + dt.substring(5) + '\n周' + weekday;
+  });
+  const occData = items.map(d => d.occ);
+  const revData = items.map(d => d.revenue);
+  const soldData = items.map(d => d.sold);
+  // Source info
+  const matrixCount = items.filter(d => d.source === 'storeMatrix').length;
+  const cycleCount = items.filter(d => d.source === 'bookingCycle').length;
+  const noneCount = items.filter(d => d.source === 'none').length;
+  let srcText = '';
+  if (matrixCount) srcText += matrixCount + '天精确数据';
+  if (cycleCount) srcText += (srcText?' · ':'') + cycleCount + '天订单推算';
+  if (noneCount) srcText += (srcText?' · ':'') + noneCount + '天无数据';
+  document.getElementById('trendSource').textContent = srcText;
+
+  const chart = echarts.init(document.getElementById('trendChart'));
+  charts.trend = chart;
+  const barW = items.length <= 10 ? 36 : items.length <= 20 ? 20 : 8;
+  chart.setOption({
+    tooltip:{trigger:'axis',formatter:function(params){
+      const i = params[0].dataIndex;
+      const d = items[i];
+      let s = labels[i].replace(/\n/g,' ') + '<br/>';
+      s += '入住率: <b>' + (d.occ!=null?d.occ+'%':'—') + '</b><br/>';
+      s += '营收: <b>¥' + Math.round(d.revenue).toLocaleString() + '</b><br/>';
+      s += '已售: ' + d.sold + '/' + d.total + '间<br/>';
+      s += '均价: ¥' + d.sold_avg;
+      if(d.source==='bookingCycle') s += '<br/><span style="color:#ffa726;font-size:11px">⚠ 数据来自订单推算</span>';
+      return s;
+    }},
+    legend:{data:['入住率','营收','已售间夜'],textStyle:{color:'#8899aa'}},
+    xAxis:{type:'category',data:labels,axisLabel:{color:'#8899aa',fontSize:11},axisLine:{lineStyle:{color:'#2c3e50'}}},
+    yAxis:[
+      {type:'value',max:100,axisLabel:{color:'#8899aa',formatter:'{value}%'},splitLine:{lineStyle:{color:'#1e2d3d'}}},
+      {type:'value',axisLabel:{color:'#ffd54f',formatter:function(v){return v>=10000?(v/10000).toFixed(1)+'万':'¥'+v}},splitLine:{show:false}}
+    ],
+    series:[
+      {name:'入住率',type:'bar',data:occData,yAxisIndex:0,itemStyle:{color:function(p){const d=items[p.dataIndex];return d.source==='storeMatrix'?new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'#4fc3f7'},{offset:1,color:'#1565c0'}]):new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'#7c4dff'},{offset:1,color:'#4a148c'}])}},barWidth:barW,
+        label:{show:items.length<=15,formatter:p=>p.value!=null?p.value+'%':'',color:'#4fc3f7',fontSize:10,position:'top'}},
+      {name:'营收',type:'line',data:revData,yAxisIndex:1,smooth:true,lineStyle:{color:'#ffd54f',width:2},itemStyle:{color:'#ffd54f'},symbol:'circle',symbolSize:6,
+        label:{show:items.length<=10,formatter:p=>'¥'+Math.round(p.value).toLocaleString(),color:'#ffd54f',fontSize:9,position:'top'}},
+      {name:'已售间夜',type:'line',data:soldData,yAxisIndex:1,smooth:true,lineStyle:{color:'#66bb6a',width:1,type:'dashed'},itemStyle:{color:'#66bb6a'},symbol:'diamond',symbolSize:4}
+    ],
+    grid:{left:50,right:60,top:40,bottom:40},
+    dataZoom: items.length > 14 ? [{type:'inside',start:0,end:100}] : undefined
+  }, true);
+  window.addEventListener('resize',()=>chart.resize());
+}
+
+function renderRooms() {
+  const rooms = SD.rooms || [];
+  if (!rooms.length) { document.getElementById('roomTable').innerHTML = '<tr><td colspan="99" class="empty-state">暂无房源数据</td></tr>'; return; }
+  const d = selectedDayIdx;
+  const label = (SD.focusLabels||[])[d] || ('Day'+d);
+  const date = (SD.focusDates||[])[d] || '';
+  document.getElementById('roomTitle').textContent = '房源详情 · ' + label + ' (' + date + ')';
+
+  let html = '<thead><tr><th>房型</th><th>分类</th><th>总房</th><th>已售</th><th>待售</th><th>入住率</th><th>已售均价</th><th>待售均价</th><th>营收</th><th>渠道</th>';
+  if(d===0) html += '<th>上周同期<span class="lw-tag">同比</span></th>';
+  html += '</tr></thead><tbody>';
+  rooms.forEach(r => {
+    const occ = r['day'+d+'_occ_rate'];
+    const cls = occClass(occ);
+    html += `<tr>
+      <td style="color:#ce93d8;text-align:left;font-weight:500">${r.name}</td>
+      <td style="color:#b0bec5">${r.category||''}</td>
+      <td>${r['day'+d+'_total']}</td>
+      <td class="${cls}">${r['day'+d+'_sold']}</td>
+      <td>${r['day'+d+'_available']}</td>
+      <td class="${cls}">${occ}%</td>
+      <td style="color:#4fc3f7">¥${r['day'+d+'_sold_avg']||0}</td>
+      <td style="color:#8899aa">¥${r['day'+d+'_available_avg']||0}</td>
+      <td style="color:#ffd54f">${fmtRev(r['day'+d+'_revenue'])}</td>
+      <td style="font-size:11px;color:#81d4fa;max-width:200px;overflow:hidden;text-overflow:ellipsis">${r['day'+d+'_channels']||''}</td>`;
+    if(d===0) {
+      const lwAvg = r['day0_lw_sold_avg'];
+      const lyAvg = r['day0_ly_sold_avg'];
+      html += `<td style="font-size:12px">¥${lwAvg||0}${lyAvg?'<span class="lw-tag">去年¥'+lyAvg+'</span>':''}</td>`;
+    }
+    html += '</tr>';
+  });
+  html += '</tbody>';
+  document.getElementById('roomTable').innerHTML = html;
+}
+
+function renderDetails() {
+  renderRooms();
+}
+
+// ─── Booking Cycle ───
+function populateBookingFilters() {
+  const data = SD.bookingCycleData || [];
+  const dates = [...new Set(data.map(d => d.checkin_date))].sort();
+  const sel = document.getElementById('bcDateFilter');
+  sel.innerHTML = '<option value="">全部日期</option>' + dates.map(d => `<option value="${d}">${d}</option>`).join('');
+  const channels = [...new Set(data.map(d => d.channel))].sort();
+  const csel = document.getElementById('bcChannelFilter');
+  csel.innerHTML = '<option value="">全部渠道</option>' + channels.map(c => `<option value="${c}">${c}</option>`).join('');
+  renderBookingCycle();
+}
+
+function switchBcMetric(m, btn) {
+  bcMetric = m;
+  document.querySelectorAll('.bc-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderBookingCycle();
+}
+
+function renderBookingCycle() {
+  let data = SD.bookingCycleData || [];
+  const dateFilter = document.getElementById('bcDateFilter').value;
+  const channelFilter = document.getElementById('bcChannelFilter').value;
+  if (dateFilter) data = data.filter(d => d.checkin_date === dateFilter);
+  if (channelFilter) data = data.filter(d => d.channel === channelFilter);
+
+  // Group by lead_category
+  const groups = {};
+  data.forEach(d => {
+    const cat = d.lead_category || '未知';
+    if (!groups[cat]) groups[cat] = { count: 0, revenue: 0, rooms: 0 };
+    groups[cat].count++;
+    groups[cat].revenue += d.room_fee || 0;
+    groups[cat].rooms += d.nights || 1;
+  });
+
+  const catOrder = ['当天上午','当天下午','提前一天','提前两天','提前三天','提前一周','提前半月以上'];
+  const cats = catOrder.filter(c => groups[c]);
+  Object.keys(groups).forEach(c => { if (!catOrder.includes(c) && !cats.includes(c)) cats.push(c); });
+
+  const chartData = cats.map(c => bcMetric === 'count' ? groups[c].count : Math.round(groups[c].revenue));
+
+  // Chart
+  const chart = echarts.init(document.getElementById('bcChart'));
+  charts.bc = chart;
+  chart.setOption({
+    tooltip:{trigger:'axis',formatter:p=>p[0].name+'<br/>'+(bcMetric==='count'?'订单数: <b>'+p[0].value+'</b>':'营收: <b>¥'+p[0].value.toLocaleString()+'</b>')},
+    xAxis:{type:'category',data:cats,axisLabel:{color:'#8899aa',rotate:30},axisLine:{lineStyle:{color:'#2c3e50'}}},
+    yAxis:{type:'value',axisLabel:{color:'#8899aa',formatter:bcMetric==='count'?'{value}':'¥{value}'},splitLine:{lineStyle:{color:'#1e2d3d'}}},
+    series:[{type:'bar',data:chartData,itemStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'#b388ff'},{offset:1,color:'#7c4dff'}])},barWidth:30,
+      label:{show:true,formatter:p=>bcMetric==='count'?p.value:'¥'+p.value.toLocaleString(),color:'#b388ff',fontSize:10,position:'top'}}],
+    grid:{left:50,right:20,top:20,bottom:50}
+  });
+
+  // Summary
+  const totalOrders = data.length;
+  const totalRev = data.reduce((s,d)=>s+(d.room_fee||0),0);
+  const totalRooms = data.reduce((s,d)=>s+(d.nights||1),0);
+  const checkinCount = data.filter(d=>d.order_status==='checkin').length;
+  document.getElementById('bcSummary').innerHTML = `
+    <div class="bc-stat"><div class="bc-stat-val">${totalOrders}</div><div class="bc-stat-lbl">总订单</div></div>
+    <div class="bc-stat"><div class="bc-stat-val">${checkinCount}</div><div class="bc-stat-lbl">已入住</div></div>
+    <div class="bc-stat"><div class="bc-stat-val">${fmtRev(totalRev)}</div><div class="bc-stat-lbl">总营收</div></div>
+    <div class="bc-stat"><div class="bc-stat-val">${totalRooms}</div><div class="bc-stat-lbl">间夜</div></div>
+  `;
+}
+
+// ─── Orders ───
+function populateOrderFilters() {
+  const data = SD.bookingCycleData || [];
+  const channels = [...new Set(data.map(d => d.channel))].sort();
+  const sel = document.getElementById('orderChannelFilter');
+  sel.innerHTML = '<option value="">全部渠道</option>' + channels.map(c => `<option value="${c}">${c}</option>`).join('');
+  renderOrders();
+}
+
+function renderOrders() {
+  let data = SD.bookingCycleData || [];
+  const dateFilter = document.getElementById('orderDateFilter').value;
+  const channelFilter = document.getElementById('orderChannelFilter').value;
+  const statusFilter = document.getElementById('orderStatusFilter').value;
+
+  const today = SD.today || new Date().toISOString().substring(0,10);
+  if (dateFilter === 'today') {
+    data = data.filter(d => d.checkin_date === today);
+  } else if (dateFilter === '7d') {
+    const t = new Date(today);
+    const start = new Date(t); start.setDate(start.getDate()-6);
+    const startStr = start.toISOString().substring(0,10);
+    data = data.filter(d => d.checkin_date >= startStr && d.checkin_date <= today);
+  }
+  if (channelFilter) data = data.filter(d => d.channel === channelFilter);
+  if (statusFilter) data = data.filter(d => d.order_status === statusFilter);
+
+  // Sort by book_at desc
+  data.sort((a,b) => (b.book_at||'').localeCompare(a.book_at||''));
+
+  if (!data.length) {
+    document.getElementById('orderContainer').innerHTML = '<div class="empty-state">暂无订单数据</div>';
+    return;
+  }
+
+  let html = '<table class="order-table"><thead><tr><th>来单时间</th><th>入住日期</th><th>房型</th><th>渠道</th><th>房费</th><th>间夜</th><th>提前期</th><th>状态</th></tr></thead><tbody>';
+  data.forEach(o => {
+    const statusCls = o.order_status === 'checkin' ? 'checkin' : 'reserved';
+    const statusText = o.order_status === 'checkin' ? '已入住' : '已预订';
+    html += `<tr>
+      <td style="color:#e0e0e0;font-weight:500">${o.book_at||''}</td>
+      <td style="color:#4fc3f7">${o.checkin_date||''}</td>
+      <td class="td-type">${o.room_type||''}</td>
+      <td class="td-channel">${o.channel||''}</td>
+      <td class="td-fee">${o.room_fee?'¥'+o.room_fee.toFixed(0):'—'}</td>
+      <td style="color:#a5d6a7">${o.nights||1}</td>
+      <td style="color:#b388ff;font-size:12px">${o.lead_category||''}</td>
+      <td><span class="td-status ${statusCls}">${statusText}</span></td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  document.getElementById('orderContainer').innerHTML = html;
+}
+
+// ─── Alerts ───
+function renderAlerts() {
+  const alerts = SD.alerts || [];
+  if (!alerts.length) {
+    document.getElementById('alertContainer').innerHTML = '<div class="empty-state">暂无预警</div>';
+    return;
+  }
+  let html = '';
+  alerts.forEach(a => {
+    const levels = a.levels || [];
+    const mainLevel = levels[0] || 'stall';
+    html += `<div class="alert-item ${mainLevel}">
+      <span class="alert-rule ${mainLevel}">${a.rule_icon||''} ${a.rule||''}</span>
+      <span class="alert-room">${a.room_type||''}</span>
+      <div style="font-size:12px;color:#8899aa;margin-top:4px">${a.date_label||a.date||''} · 入住率${a.occ||0}% · ${a.sold||0}/${a.total||0}间</div>
+      <div class="alert-detail">${a.detail||''}</div>
+    </div>`;
+  });
+  document.getElementById('alertContainer').innerHTML = html;
+}
+
+// ─── Advice ───
+function renderAdvice() {
+  const advice = SD.advice || [];
+  if (!advice.length) {
+    document.getElementById('adviceContainer').innerHTML = '<div class="empty-state">暂无营收建议</div>';
+    return;
+  }
+  let html = '';
+  advice.forEach(a => {
+    const level = a.level || 'none';
+    html += `<div class="adv-item ${level}">
+      <div class="adv-top ${level}">${a.action||a.title||''}<div class="adv-action-text">${a.detail||a.action_text||''}</div></div>
+      ${a.channels ? '<div class="adv-body">'+formatAdviceChannels(a.channels)+'</div>' : ''}
+    </div>`;
+  });
+  document.getElementById('adviceContainer').innerHTML = html;
+}
+
+function formatAdviceChannels(channels) {
+  if (!channels || !channels.length) return '';
+  let html = '';
+  channels.forEach(ch => {
+    html += `<div class="adv-channel"><span class="ch-label">${ch.name||ch.channel||''}</span></div>`;
+  });
+  return html;
+}
+
+// ─── Init ───
+window.addEventListener('resize', () => {
+  Object.values(charts).forEach(c => c && c.resize());
+});
+
+loadData();
+setInterval(loadData, 10*60*1000);
+</script>
+</body>
+</html>
