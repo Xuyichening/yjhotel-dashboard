@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: yjhotel-dashboard
+    runtime: node
+    repo: https://github.com/Xuyichening/yjhotel-dashboard
+    branch: main
+    buildCommand: npm install
+    startCommand: node server.js
+    plan: free
+    envVars:
+      - key: NODE_ENV
+        value: production
