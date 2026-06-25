@@ -1,0 +1,6 @@
+node_modules
+data-snapshot.json
+server.log
+cloudflared.log
+daemon*.sh
+.public-url
